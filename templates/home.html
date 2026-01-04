@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing Detector Portal</title>
+    <style>
+        /* --- 1. BACKGROUND --- */
+        body {
+            margin: 0; padding: 0;
+            height: 100vh;
+            font-family: 'Consolas', 'Courier New', monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #ddd;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url("{{ url_for('static', filename='images/back.jpg') }}") no-repeat center center fixed;
+            background-size: cover;
+            
+            transform: scale(1.1); 
+            z-index: -2;
+        }
+
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); 
+            z-index: -1;
+        }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            position: fixed; top: 0; left: 0; width: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 0, 170, 0.5);
+            z-index: 1000;
+            display: flex; justify-content: center; gap: 30px;
+        }
+        .navbar a {
+            color: #00ffff; text-decoration: none; font-weight: bold;
+            text-transform: uppercase; font-size: 1.1em; transition: 0.3s;
+        }
+        .navbar a:hover { color: #fff; text-shadow: 0 0 10px #ff00aa; }
+        
+        .navbar .logout { border: 1px solid #ff00aa; padding: 5px 15px; border-radius: 5px; color: #ff00aa; }
+        .navbar .logout:hover { background: #ff00aa; color: white; }
+
+        /* --- LAYOUT CONTAINER --- */
+        .main-content {
+            display: flex;
+            
+            /* Align the whole strip to the right */
+            justify-content: flex-end; 
+            
+            /* Align to top */
+            align-items: flex-start;
+            
+            width: 100%;
+            padding-top: 80px; /* Position directly under navbar */
+            padding-right: 5%; 
+            box-sizing: border-box;
+        }
+
+        /* --- TRANSFORMED AUTH STRIP (No Background, One Line) --- */
+        .auth-box {
+            /* Remove Box Styling */
+            background: transparent;
+            backdrop-filter: none;
+            border: none;
+            box-shadow: none;
+            
+            /* Flex Layout for Single Line */
+            display: flex;
+            flex-direction: row;
+            align-items: center; /* Vertically center items */
+            gap: 25px; /* Spacing between Title, Text, and Buttons */
+            
+            /* Size and positioning */
+            width: auto;
+            max-width: 100%;
+            padding: 0;
+            margin: 0;
+            
+            animation: fadeIn 1s ease-out;
+        }
+
+        /* Title styling adjustment for single line */
+        h1 {
+            color: #00ffff;
+            margin: 0; /* Remove default margin */
+            font-size: 1.8em; /* Reduced size slightly to fit line */
+            text-transform: uppercase;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.6);
+            letter-spacing: 1px;
+            white-space: nowrap; /* Prevent wrapping */
+        }
+
+        /* Subtitle styling adjustment */
+        p {
+            color: #ccc;
+            margin: 0; /* Remove default margin */
+            font-size: 1.1em;
+            letter-spacing: 1px;
+            border-left: 2px solid #555; /* Add a little separator line */
+            padding-left: 20px;
+            white-space: nowrap;
+        }
+
+        /* --- BUTTONS --- */
+        .button-container {
+            display: flex;
+            gap: 15px;
+            margin: 0; /* Remove top margin */
+        }
+
+        .action-button {
+            padding: 8px 25px; /* Smaller padding for inline look */
+            font-size: 0.9em;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            text-align: center;
+            min-width: 80px;
+            text-transform: uppercase;
+        }
+
+        .login-button { 
+            background-color: rgba(0, 255, 255, 0.1); 
+            color: #00ffff; 
+            border: 1px solid #00ffff;
+        }
+        .login-button:hover { 
+            background-color: #00ffff; 
+            color: #000; 
+            box-shadow: 0 0 15px #00ffff; 
+        }
+
+        .register-button { 
+            background-color: rgba(255, 0, 170, 0.1); 
+            color: #ff00aa; 
+            border: 1px solid #ff00aa;
+        }
+        .register-button:hover { 
+            background-color: #ff00aa; 
+            color: white; 
+            box-shadow: 0 0 15px #ff00aa; 
+        }
+
+        .logout-box-button {
+            background-color: rgba(255, 68, 68, 0.1);
+            color: #ff4444;
+            border: 1px solid #ff4444;
+        }
+        .logout-box-button:hover {
+            background-color: #ff4444;
+            color: white;
+            box-shadow: 0 0 15px #ff4444;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* RESPONSIVE: Stack them on small screens */
+        @media (max-width: 1100px) {
+            .main-content {
+                justify-content: center;
+                padding-right: 0;
+            }
+            .auth-box {
+                flex-direction: column;
+                gap: 15px;
+            }
+            p {
+                border-left: none;
+                padding-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="overlay"></div>
+
+    <nav class="navbar">
+        <a href="/">Home</a>
+        <a href="/dashboard">Scanner</a>
+        <a href="/analytics">Dropdown Analysis</a>
+        <a href="/deep_analysis">Deep Analysis</a>
+        <a href="/aboutus">About Us</a>
+        
+        {% if current_user.is_authenticated %}
+            <a href="/logout" class="logout">Logout</a>
+        {% endif %}
+    </nav>
+
+    <div class="main-content">
+        <div class="auth-box">
+            <h1>🛡️ Phishing Guard</h1>
+            
+            <p>Access your AI-powered defense system.</p>
+            
+            <div class="button-container">
+                {% if current_user.is_authenticated %}
+                    <a href="/logout" class="action-button logout-box-button">Logout</a>
+                {% else %}
+                    <a href="/login" class="action-button login-button">Login</a>
+                    <a href="/register" class="action-button register-button">Register</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

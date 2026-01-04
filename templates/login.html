@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Phishing Scanner</title>
+    <style>
+        /* --- 1. BLURRED BACKGROUND --- */
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        /* The pseudo-element creates the blurred background */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            
+            /* Using your background image */
+            background: url("{{ url_for('static', filename='images/back.jpg') }}") no-repeat center center fixed;
+            background-size: cover;
+
+            /* Blur Effect for the background itself */
+            filter: blur(8px);
+            transform: scale(1.1); /* Prevents white edges */
+            z-index: -2;
+        }
+
+        /* Dark Overlay */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); 
+            z-index: -1;
+        }
+
+        /* --- 2. GLASS LOGIN BOX --- */
+        .login-box {
+            /* Glassmorphism magic */
+            background: rgba(0, 0, 0, 0.6); /* More transparent */
+            backdrop-filter: blur(15px);     /* Blurs whatever is behind the box */
+            -webkit-backdrop-filter: blur(15px);
+            
+            padding: 50px 40px;
+            border-radius: 15px;
+            border: 1px solid rgba(0, 255, 255, 0.3); /* Subtle Cyan Border */
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.15);
+            
+            text-align: center;
+            width: 350px;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        h2 { 
+            color: #00ffff; 
+            text-transform: uppercase; 
+            letter-spacing: 3px; 
+            margin-bottom: 30px; 
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.6);
+        }
+
+        /* Inputs */
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background: rgba(255, 255, 255, 0.1); /* Transparent input background */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            border-radius: 5px;
+            outline: none;
+            font-family: inherit;
+            box-sizing: border-box; /* Fixes padding issues */
+            transition: 0.3s;
+        }
+        
+        input:focus { 
+            border-color: #ff00aa; 
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 0 10px rgba(255, 0, 170, 0.3); 
+        }
+
+        /* Button */
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 25px;
+            background: #ff00aa;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: 0.3s;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(255, 0, 170, 0.4);
+        }
+
+        button:hover { 
+            background: #d6008f; 
+            box-shadow: 0 0 25px #ff00aa; 
+            transform: translateY(-2px); 
+        }
+
+        /* Links */
+        .links { margin-top: 25px; font-size: 0.9em; color: #ccc; }
+        .links a { color: #00ffff; text-decoration: none; font-weight: bold; }
+        .links a:hover { text-decoration: underline; text-shadow: 0 0 5px #00ffff; }
+
+        /* Alerts */
+        .alert {
+            background: rgba(255, 50, 50, 0.2);
+            color: #ff5555;
+            padding: 10px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            border: 1px solid #ff5555;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="overlay"></div>
+
+    <div class="login-box">
+        <h2>System Login</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="/login">
+            <input type="text" name="username" placeholder="Username" required autocomplete="off">
+            <input type="password" name="password" placeholder="Password" required>
+            <button type="submit">ACCESS SYSTEM</button>
+        </form>
+
+        <div class="links">
+            <p>Don't have an account? <a href="/register">Register Here</a></p>
+        </div>
+    </div>
+
+</body>
+</html>

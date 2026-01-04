@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Deep Data Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        /* --- 1. SETTING UP THE BLURRED BACKGROUND --- */
+        body {
+            margin: 0; padding: 0;
+            color: #ddd;
+            font-family: 'Consolas', monospace;
+            padding-top: 80px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden; /* Prevent horizontal scroll from scaling */
+        }
+
+        /* This pseudo-element holds the image and applies the blur */
+        body::before {
+            content: "";
+            position: fixed; /* Stays in place when scrolling */
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            
+            /* The Matrix GIF */
+            background: url("{{ url_for('static', filename='images/back.jpg') }}") no-repeat center center fixed;
+            background-size: cover;
+
+            /* THE BLUR EFFECT */
+            /* Adjust this number to make it more/less blurry */
+            
+            /* Scale up slightly to hide the blurred edges */
+            transform: scale(1.1); 
+            
+            z-index: -1; /* Puts it behind everything */
+        }
+
+        /* --- 2. DARK OVERLAY (Optional, improves text contrast) --- */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.4); /* Dark tint */
+            z-index: -1;
+        }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            position: fixed; top: 0; left: 0; width: 100%;
+            background: rgba(0,0,0,0.8); /* Darker navbar */
+            padding: 15px 0;
+            border-bottom: 1px solid #ff00aa; 
+            z-index: 1000;
+            display: flex; justify-content: center; gap: 20px;
+            backdrop-filter: blur(5px); /* Mild blur on navbar too */
+        }
+        .navbar a {
+            color: #00ffff; text-decoration: none; font-weight: bold;
+            text-transform: uppercase; font-size: 1em; transition: 0.3s;
+        }
+        .navbar a:hover { color: #fff; text-shadow: 0 0 10px #ff00aa; }
+        .navbar .logout { border: 1px solid #ff00aa; padding: 5px 15px; border-radius: 5px; color: #ff00aa; }
+        .navbar .logout:hover { background: #ff00aa; color: white; }
+
+        /* --- CONTAINER --- */
+        .container {
+            max-width: 1200px; width: 90%; margin: 0 auto; padding: 20px;
+            text-align: center;
+        }
+        h1 { 
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.6);
+        }
+
+        /* --- GRID --- */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        /* --- TRANSPARENT CARDS --- */
+        .chart-card {
+            /* Make background darker so charts pop against the blurred light */
+            background: rgba(0, 0, 0, 0.6); 
+            border: 1px solid rgba(0, 255, 255, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease;
+        }
+        .chart-card:hover {
+            transform: translateY(-5px);
+            border-color: #ff00aa;
+            box-shadow: 0 0 20px rgba(255, 0, 170, 0.2);
+        }
+
+        h4 { color: #00ffff; margin-top: 0; text-transform: uppercase; font-size: 0.9em; letter-spacing: 1px; }
+        hr { border-color: rgba(255, 255, 255, 0.2); margin-bottom: 30px; }
+    </style>
+</head>
+<body>
+
+    <div class="overlay"></div>
+
+   <nav class="navbar">
+        <a href="/">Home</a>
+        <a href="/dashboard">Scanner</a>
+        <a href="/analytics">Dropdown Analysis</a>
+        <a href="/deep_analysis">Deep Analysis</a>
+        <a href="/aboutus">About Us</a>
+        
+        <a href="/logout" class="logout">Logout</a>
+    </nav>
+
+    <div class="container">
+        <h1><span style="color:#00ffff;">Deep Data</span> <span style="color:#ff00aa;">Visualizations</span></h1>
+        <p>Comprehensive overview of the Phishing Dataset structure.</p>
+        <hr>
+
+        <div class="chart-grid">
+            <div class="chart-card">
+                <h4>Phishing vs Safe (Count)</h4>
+                <canvas id="barChart1"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <h4>Dataset Distribution (%)</h4>
+                <canvas id="pieChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <h4>IP Address Based Attacks</h4>
+                <canvas id="ipChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <h4>Data Sample Frequency</h4>
+                <canvas id="lineChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <h4>Feature Profile (SSL State)</h4>
+                <canvas id="radarChart"></canvas>
+            </div>
+
+            <div class="chart-card">
+                <h4>Domain Age Factors</h4>
+                <canvas id="polarChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data injected from Python
+        const phishingCount = {{ data.phishing_vs_legit[0] }};
+        const legitCount = {{ data.phishing_vs_legit[1] }};
+        const ipPhishing = {{ data.ip_stats[0] }};
+        const ipLegit = {{ data.ip_stats[1] }};
+        const distLabels = {{ data.dist_labels | tojson }};
+        const distValues = {{ data.dist_values | tojson }};
+
+        // GLOBAL DEFAULTS FOR DARK THEME
+        Chart.defaults.color = '#ccc';
+        Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
+        Chart.defaults.font.family = "'Consolas', monospace";
+
+        // 1. BAR CHART
+        new Chart(document.getElementById('barChart1'), {
+            type: 'bar',
+            data: {
+                labels: ['Phishing', 'Legitimate'],
+                datasets: [{
+                    label: 'Websites',
+                    data: [phishingCount, legitCount],
+                    backgroundColor: ['rgba(255, 0, 170, 0.8)', 'rgba(0, 255, 255, 0.8)'],
+                    borderWidth: 1
+                }]
+            },
+            options: { scales: { y: { grid: { color: 'rgba(255,255,255,0.1)' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+        });
+
+        // 2. PIE CHART
+        new Chart(document.getElementById('pieChart'), {
+            type: 'pie',
+            data: {
+                labels: ['Phishing', 'Legitimate'],
+                datasets: [{
+                    data: [phishingCount, legitCount],
+                    backgroundColor: ['rgba(255, 0, 170, 0.8)', 'rgba(0, 255, 255, 0.8)'],
+                    borderColor: '#000',
+                    borderWidth: 1
+                }]
+            },
+            options: { plugins: { legend: { position: 'bottom', labels: { color: '#ccc' } } } }
+        });
+
+        // 3. IP CHART
+        new Chart(document.getElementById('ipChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Phishing (IP Used)', 'Legit (IP Used)'],
+                datasets: [{
+                    label: 'Count',
+                    data: [ipPhishing, ipLegit],
+                    backgroundColor: ['#ff9f43', '#54a0ff'],
+                    borderWidth: 1
+                }]
+            },
+            options: { scales: { y: { grid: { color: 'rgba(255,255,255,0.1)' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+        });
+
+        // 4. LINE CHART
+        new Chart(document.getElementById('lineChart'), {
+            type: 'line',
+            data: {
+                labels: distLabels,
+                datasets: [{
+                    label: 'Sample Frequency',
+                    data: distValues,
+                    borderColor: '#00ffff',
+                    backgroundColor: 'rgba(0, 255, 255, 0.1)',
+                    fill: true,
+                    tension: 0.3
+                }]
+            },
+            options: { scales: { y: { grid: { color: 'rgba(255,255,255,0.1)' } }, x: { grid: { color: 'rgba(255,255,255,0.1)' } } }, plugins: { legend: { display: false } } }
+        });
+
+        // 5. RADAR CHART
+        new Chart(document.getElementById('radarChart'), {
+            type: 'radar',
+            data: {
+                labels: ['HTTPS', 'Anchor', 'Prefix', 'Domain Age', 'Traffic'],
+                datasets: [{
+                    label: 'Phishing Pattern',
+                    data: [65, 59, 90, 81, 56],
+                    backgroundColor: 'rgba(255, 0, 170, 0.3)',
+                    borderColor: '#ff00aa',
+                    pointBackgroundColor: '#ff00aa',
+                    pointBorderColor: '#fff'
+                }]
+            },
+            options: { scales: { r: { grid: { color: 'rgba(255,255,255,0.1)' }, angleLines: { color: 'rgba(255,255,255,0.1)' }, pointLabels: { color: '#00ffff' } } }, plugins: { legend: { display: false } } }
+        });
+
+        // 6. POLAR CHART
+        new Chart(document.getElementById('polarChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Short Life', 'Medium Life', 'Long Life'],
+                datasets: [{
+                    data: [300, 50, 100],
+                    backgroundColor: ['#ff9f43', '#1dd1a1', '#5f27cd'],
+                    borderColor: '#000',
+                    borderWidth: 1
+                }]
+            },
+            options: { plugins: { legend: { position: 'bottom', labels: { color: '#ccc' } } } }
+        });
+    </script>
+</body>
+</html>

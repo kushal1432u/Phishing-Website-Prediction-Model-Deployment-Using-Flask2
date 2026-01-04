@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Register - Phishing Scanner</title>
+    <style>
+        /* --- 1. BLURRED BACKGROUND --- */
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        /* The pseudo-element creates the blurred background */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            
+            /* Using your background image */
+            background: url("{{ url_for('static', filename='images/back.jpg') }}") no-repeat center center fixed;
+            background-size: cover;
+
+            /* Blur Effect */
+            
+            transform: scale(1.1); /* Prevents white edges */
+            z-index: -2;
+        }
+
+        /* Dark Overlay */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); 
+            z-index: -1;
+        }
+
+        /* --- 2. GLASS REGISTRATION CARD --- */
+        .register-card {
+            background: rgba(0, 0, 0, 0.6); /* Semi-transparent */
+            backdrop-filter: blur(15px);     /* Glass effect */
+            -webkit-backdrop-filter: blur(15px);
+            
+            border: 1px solid rgba(255, 0, 170, 0.3); /* Magenta Border */
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(255, 0, 170, 0.15); /* Magenta Glow */
+            max-width: 450px;
+            width: 100%;
+            
+            /* Animation */
+            animation: slideDown 0.8s ease-out;
+        }
+
+        /* Titles */
+        .register-card h2 {
+            color: #ff00aa; /* Bright magenta */
+            margin-bottom: 30px;
+            font-size: 2em;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px rgba(255, 0, 170, 0.6);
+        }
+
+        /* Inputs */
+        .register-card input[type="text"], 
+        .register-card input[type="password"] {
+            width: 90%;
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(255, 255, 255, 0.1); /* Transparent input */
+            border: 1px solid rgba(0, 255, 255, 0.3); /* Cyan border */
+            border-radius: 5px;
+            color: white;
+            font-size: 1em;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .register-card input:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #ff00aa; 
+            box-shadow: 0 0 10px rgba(255, 0, 170, 0.3);
+        }
+
+        /* Button */
+        .submit-button {
+            width: 90%;
+            padding: 15px;
+            margin-top: 20px;
+            background-color: #ff00aa; /* Magenta button */
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(255, 0, 170, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .submit-button:hover {
+            background-color: #cc0088;
+            transform: translateY(-2px);
+            box-shadow: 0 0 25px #ff00aa;
+        }
+
+        /* Links */
+        .login-link {
+            color: #00ffff;
+            text-decoration: none;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .login-link:hover { 
+            text-decoration: underline; 
+            text-shadow: 0 0 8px #00ffff; 
+        }
+
+        /* Flash Message Styling */
+        .alert {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff5555;
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            border: 1px solid #ff5555;
+        }
+
+        /* Animations */
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="overlay"></div>
+
+    <div class="register-card">
+        <h2>INITIATE REGISTRATION</h2>
+        
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST">
+            <input type="text" name="username" placeholder="Establish User ID" required autocomplete="off">
+            <input type="password" name="password" placeholder="Set Secure Passcode" required>
+            <button type="submit" class="submit-button">CREATE ACCOUNT</button>
+        </form>
+        
+        <p style="margin-top: 25px; color: #ddd; font-size: 0.9em;">
+            System access established? 
+            <a href="/login" class="login-link">Login here</a>
+        </p>
+    </div>
+
+</body>
+</html>

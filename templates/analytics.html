@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dataset Analytics</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://js.puter.com/v2/"></script>
+    
+    <style>
+        /* --- 1. BLURRED BACKGROUND LAYER --- */
+        body {
+            margin: 0; padding: 0;
+            color: #ddd; 
+            font-family: 'Consolas', monospace; 
+            padding-top: 80px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* The pseudo-element creates the blurred background image */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            
+            /* Using back.jpg as requested */
+            background: url("{{ url_for('static', filename='images/back.jpg') }}") no-repeat center center fixed;
+            background-size: cover;
+
+            /* The Blur Magic */
+            filter: blur(8px); 
+            transform: scale(1.1); /* Prevents white edges */
+            z-index: -2;
+        }
+
+        /* --- 2. DARK OVERLAY --- */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5); /* Dark tint for readability */
+            z-index: -1;
+        }
+        
+        /* --- GLASS NAVBAR --- */
+        .navbar { 
+            position: fixed; top: 0; left: 0; width: 100%; 
+            background: rgba(0,0,0,0.7); 
+            backdrop-filter: blur(10px); /* Glass effect */
+            padding: 15px 0; 
+            border-bottom: 1px solid #ff00aa; 
+            z-index: 1000; 
+            display: flex; justify-content: center; gap: 30px; 
+        }
+        .navbar a { color: #00ffff; text-decoration: none; font-weight: bold; text-transform: uppercase; font-size: 1.1em; transition: 0.3s; }
+        .navbar a:hover { color: #fff; text-shadow: 0 0 10px #ff00aa; }
+        .navbar .logout { border: 1px solid #ff00aa; padding: 5px 15px; border-radius: 5px; color: #ff00aa; }
+        .navbar .logout:hover { background: #ff00aa; color: white; }
+
+        /* --- GLASS CONTAINER --- */
+        .container { 
+            width: 90%; 
+            max-width: 1100px; 
+            text-align: center; 
+            margin-top: 20px;
+            
+            /* Glassmorphism Style */
+            background: rgba(0, 0, 0, 0.6); 
+            backdrop-filter: blur(5px);
+            padding: 30px;
+            border-radius: 15px;
+            border: 1px solid rgba(0, 255, 255, 0.3); /* Cyan border */
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+        h1 { color: #00ffff; text-transform: uppercase; margin-bottom: 10px; text-shadow: 0 0 10px rgba(0, 255, 255, 0.5); }
+        
+        /* --- CONTROLS --- */
+        .controls { display: flex; justify-content: space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 20px;}
+        .control-group { display: flex; flex-direction: column; text-align: left; width: 48%; min-width: 280px; }
+        label { color: #ff00aa; font-weight: bold; margin-bottom: 8px; }
+        
+        select { 
+            padding: 12px; 
+            background: rgba(0, 0, 0, 0.6); 
+            color: white; 
+            border: 1px solid #00ffff; 
+            border-radius: 5px; 
+            font-family: inherit; 
+            outline: none;
+        }
+        select:focus { box-shadow: 0 0 10px #00ffff; }
+
+        /* --- GRID LAYOUT --- */
+        .grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; margin-top: 20px; }
+        
+        /* --- CHART & AI BOXES --- */
+        .chart-box { 
+            background: rgba(0, 0, 0, 0.5); 
+            border: 1px solid #444; 
+            padding: 20px; 
+            border-radius: 10px; 
+            height: 400px; 
+        }
+        
+        .ai-box { 
+            background: rgba(230, 230, 230, 0.9); /* Lighter background for text readability */
+            color: #111; 
+            padding: 20px; 
+            border-radius: 10px; 
+            border-left: 5px solid #00ffff; 
+            text-align: left; 
+            display: flex; 
+            flex-direction: column; 
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.2);
+        }
+        .ai-header { display: flex; align-items: center; gap: 10px; color: #0056b3; font-weight: bold; font-size: 1.2em; margin-bottom: 15px; }
+        #aiContent { font-size: 0.95em; line-height: 1.6; white-space: pre-wrap; overflow-y: auto; flex-grow: 1; }
+
+        /* Responsive */
+        @media (max-width: 800px) {
+            .grid { grid-template-columns: 1fr; }
+            .control-group { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="overlay"></div>
+
+     <nav class="navbar">
+        <a href="/">Home</a>
+        <a href="/dashboard">Scanner</a>
+        <a href="/analytics">Dropdown Analysis</a>
+        <a href="/deep_analysis">Deep Analysis</a>
+        <a href="/aboutus">About Us</a>
+        
+        <a href="/logout" class="logout">Logout</a>
+    </nav>
+
+    <div class="container">
+        <h1>📊 Dataset Analytics</h1>
+        <p style="color:#aaa;">Select a feature and a language to visualize data.</p>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>Select Feature:</label>
+                <select id="featureDropdown">
+                    <option value="" disabled selected>Choose a feature...</option>
+                    {% for col in columns %}
+                        <option value="{{ col }}">{{ col }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="control-group">
+                <label>AI Language:</label>
+                <select id="languageDropdown">
+                    <option value="English">English</option>
+                    <option value="Hindi">Hindi</option>
+                    <option value="Spanish">Spanish</option>
+                    <option value="French">French</option>
+                    <option value="German">German</option>
+                    <option value="Kannada">Kannada</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="chart-box">
+                <canvas id="myChart"></canvas>
+            </div>
+            <div class="ai-box">
+                <div class="ai-header">🤖 AI Insight</div>
+                <div id="aiContent">Select a feature to ask AI...</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+        const featureSelect = document.getElementById('featureDropdown');
+        const languageSelect = document.getElementById('languageDropdown');
+
+        // Chart.js Global Config for Dark Theme
+        Chart.defaults.color = '#fff';
+        Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
+
+        function updateDashboard() {
+            const feature = featureSelect.value;
+            const language = languageSelect.value;
+
+            if (!feature) return;
+
+            // --- 1. AI PART ---
+            const aiDiv = document.getElementById('aiContent');
+            aiDiv.innerHTML = `<i>Thinking in ${language}...</i>`;
+            aiDiv.style.color = "#555";
+            
+            puter.ai.chat(
+                `Explain the dataset feature '${feature}' in the context of Phishing URL detection. 
+                 What does it usually mean if this feature is suspicious? 
+                 Answer in the ${language} language. Keep it concise (2-3 sentences).`,
+                { model: 'gemini-2.0-flash' }
+            ).then(response => {
+                aiDiv.innerText = response;
+                aiDiv.style.color = "#000";
+            }).catch(err => {
+                aiDiv.innerText = "Error contacting AI: " + err;
+                aiDiv.style.color = "red";
+            });
+
+            // --- 2. GRAPH PART ---
+            fetch('/api/get_feature_data', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ feature: feature })
+            })
+            .then(res => res.json())
+            .then(data => {
+                const ctx = document.getElementById('myChart').getContext('2d');
+                if (myChart) myChart.destroy();
+                myChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.labels,
+                        datasets: [{
+                            label: 'Count',
+                            data: data.data,
+                            backgroundColor: 'rgba(0, 255, 255, 0.7)', // Cyan bars
+                            borderColor: '#00ffff',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { 
+                            y: { beginAtZero: true, grid: { color: '#444' } }, 
+                            x: { grid: { display: false } } 
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            });
+        }
+
+        featureSelect.addEventListener('change', updateDashboard);
+        languageSelect.addEventListener('change', updateDashboard);
+    </script>
+</body>
+</html>

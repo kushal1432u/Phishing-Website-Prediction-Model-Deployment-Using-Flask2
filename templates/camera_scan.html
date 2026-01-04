@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Camera Scanner - Phishing Guard</title>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://js.puter.com/v2/"></script>
+
+    <style>
+        /* --- EPIC THEME VARIABLES --- */
+        :root {
+            --neon-cyan: #00ffff;
+            --neon-pink: #ff00aa;
+            --neon-green: #00ff6a;
+            --neon-red: #ff3333;
+            --bg-dark: #050505;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        /* --- GLOBAL SETUP --- */
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: var(--bg-dark);
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* Blurred Matrix Background */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            /* Ensure you renamed your GIF to 'matrix_bg.gif' in static/images */
+            background: url("{{ url_for('static', filename='images/back.jpg') }}") no-repeat center center fixed;
+            background-size: cover;
+            filter: blur(8px) brightness(0.6);
+            transform: scale(1.1); 
+            z-index: -2;
+        }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            position: fixed; top: 0; left: 0; width: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(0, 255, 255, 0.1);
+            z-index: 1000;
+            display: flex; justify-content: center; gap: 30px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+        }
+        .navbar a {
+            color: var(--neon-cyan);
+            text-decoration: none;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            padding: 5px 10px;
+        }
+        .navbar a:hover {
+            color: #fff;
+            text-shadow: 0 0 10px var(--neon-cyan);
+            background: rgba(0, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+        .navbar .logout { border: 1px solid var(--neon-pink); color: var(--neon-pink); padding: 5px 15px; border-radius: 5px; }
+        .navbar .logout:hover { background: var(--neon-pink); color: white; box-shadow: 0 0 15px var(--neon-pink); }
+
+        /* --- MAIN LAYOUT --- */
+        .main-content {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start; /* Start from top to allow scrolling if needed */
+            width: 100%;
+            padding: 100px 20px 40px; /* Top padding clears navbar */
+        }
+
+        /* --- EPIC GLASS CARD --- */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 255, 255, 0.05);
+            max-width: 700px;
+            width: 100%;
+            animation: slideUp 0.8s ease-out;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            color: #fff;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 10px #fff, 0 0 20px var(--neon-cyan), 0 0 40px var(--neon-cyan);
+        }
+
+        p { color: #ccc; margin-bottom: 30px; letter-spacing: 1px; font-size: 1.1em; }
+
+        /* --- CAMERA FRAME (CYBER LOOK) --- */
+        #reader { 
+            width: 100%; 
+            border: 2px solid var(--neon-cyan); 
+            border-radius: 15px; 
+            background: #000; 
+            margin-bottom: 30px; 
+            box-shadow: 0 0 25px rgba(0, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Add scanning line animation */
+        #reader::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 5px;
+            background: var(--neon-cyan);
+            box-shadow: 0 0 15px var(--neon-cyan);
+            animation: scan 2s infinite linear;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            50% { top: 100%; }
+            100% { top: 0; }
+        }
+
+        /* --- RESULT AREA --- */
+        #result-area { 
+            display: none; 
+            width: 100%;
+            background: rgba(0, 0, 0, 0.6); 
+            padding: 25px; 
+            border-radius: 10px; 
+            border-left: 4px solid var(--neon-pink);
+            text-align: left; 
+            animation: fadeIn 0.5s ease-out;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .label { 
+            color: var(--neon-cyan); 
+            font-size: 0.9em; 
+            margin-bottom: 5px; 
+            text-transform: uppercase; 
+            letter-spacing: 2px; 
+            font-weight: bold;
+        }
+        
+        .scanned-url { 
+            color: #fff; 
+            font-size: 1.2em; 
+            word-break: break-all; 
+            margin-bottom: 20px; 
+            font-weight: bold;
+            text-shadow: 0 0 5px rgba(255,255,255,0.5);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        /* Analysis Results (HUD Style) */
+        .status-box {
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .safe { 
+            border: 1px solid var(--neon-green); 
+            background: rgba(0, 255, 106, 0.1);
+            color: var(--neon-green);
+            box-shadow: 0 0 15px rgba(0, 255, 106, 0.1);
+        }
+        
+        .danger { 
+            border: 1px solid var(--neon-red); 
+            background: rgba(255, 51, 51, 0.1);
+            color: var(--neon-red);
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.2);
+        }
+
+        .status-title { font-size: 1.3em; margin-bottom: 5px; text-transform: uppercase; display: block; }
+
+        /* --- BUTTON --- */
+        .neon-button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 25px;
+            font-size: 1.1em;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: var(--bg-dark);
+            background: var(--neon-cyan);
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.4);
+            letter-spacing: 1px;
+        }
+        .neon-button:hover {
+            background: #fff;
+            box-shadow: 0 0 25px var(--neon-cyan);
+            transform: scale(1.02);
+        }
+
+        /* Styling for the HTML5-QR Code internal buttons (hard to target, but generic try) */
+        #reader button {
+            background: var(--neon-cyan) !important;
+            color: #000 !important;
+            border: none !important;
+            padding: 8px 15px !important;
+            border-radius: 4px !important;
+            font-family: inherit !important;
+            font-weight: bold !important;
+            cursor: pointer !important;
+        }
+
+        #reader__dashboard_section_csr a { display: none; } /* Hide footer link */
+
+        @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes pulseText { 
+            0% { opacity: 0.7; } 100% { opacity: 1; text-shadow: 0 0 10px var(--neon-cyan); } 
+        }
+    </style>
+</head>
+<body>
+
+     <nav class="navbar">
+        <a href="/">Home</a>
+        <a href="/dashboard">Scanner</a>
+        <a href="/analytics">Dropdown Analysis</a>
+        <a href="/deep_analysis">Deep Analysis</a>
+        <a href="/aboutus">About Me</a>
+        <a href="/camera_scan">Camera Scan</a>
+        <a href="/logout" class="logout">Logout</a>
+    </nav>
+
+    <div class="main-content">
+        <div class="glass-card">
+            <h1>📸 QR Code Hunter</h1>
+            <p>Align a QR code within the scanner frame to initiate threat analysis.</p>
+
+            <div id="reader"></div>
+
+            <div id="result-area">
+                <div class="label">Target URL Identified:</div>
+                <div id="url-text" class="scanned-url">...</div>
+                
+                <div id="ai-analysis" style="animation: pulseText 1.5s infinite alternate;">
+                    <span style="color: var(--neon-cyan); font-style: italic;">
+                        ⚡ Establishing uplink to AI Security Database...
+                    </span>
+                </div>
+
+                <button onclick="location.reload()" class="neon-button">Scan Next Target</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const scannerDiv = "reader";
+        let html5QrcodeScanner;
+
+        function onScanSuccess(decodedText, decodedResult) {
+            // Stop scanning
+            html5QrcodeScanner.clear();
+            
+            // Show result area
+            document.getElementById('result-area').style.display = 'block';
+            document.getElementById('url-text').innerText = decodedText;
+            
+            // Remove the scanning animation line when done
+            document.getElementById('reader').style.boxShadow = "none";
+            document.getElementById('reader').style.border = "1px solid #333";
+            
+            // Trigger AI
+            analyzeWithAI(decodedText);
+        }
+
+        function onScanFailure(error) {
+            // Do nothing on failure, keep scanning
+        }
+
+        async function analyzeWithAI(url) {
+            const aiDiv = document.getElementById('ai-analysis');
+            // Stop the pulsing animation on the container
+            aiDiv.style.animation = "none";
+            
+            aiDiv.innerHTML = '<span style="color: var(--neon-cyan);">⚙️ Analyzing URL structure and threat patterns...</span>';
+
+            try {
+                // Using Puter.js (Free Gemini) to detect phishing
+                const response = await puter.ai.chat(
+                    `I just scanned this QR code URL: '${url}'. 
+                     Analyze it for phishing security. 
+                     1. If it looks SAFE, start with "SAFE".
+                     2. If it looks DANGEROUS, start with "DANGER".
+                     3. Give a 1 sentence reason why.`,
+                    { model: 'gemini-2.0-flash' }
+                );
+
+                if (response.toUpperCase().includes("DANGER") || response.toUpperCase().includes("PHISHING")) {
+                    aiDiv.innerHTML = `
+                        <div class="status-box danger">
+                            <strong class="status-title">⚠️ THREAT DETECTED</strong>
+                            ${response.replace("DANGER", "").replace("PHISHING", "")}
+                        </div>`;
+                } else {
+                    aiDiv.innerHTML = `
+                        <div class="status-box safe">
+                            <strong class="status-title">✅ VERIFIED SAFE</strong>
+                            ${response.replace("SAFE", "")}
+                        </div>`;
+                }
+
+            } catch (err) {
+                aiDiv.innerHTML = `<span style="color:var(--neon-red)">AI Connection Error: ${err}</span>`;
+            }
+        }
+
+        // Delay start slightly to allow DOM to load
+        setTimeout(() => {
+            html5QrcodeScanner = new Html5QrcodeScanner(scannerDiv, { fps: 10, qrbox: 250 });
+            html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+        }, 500);
+    </script>
+</body>
+</html>

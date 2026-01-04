@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>About Us - Phishing Guard Portal</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- 1. GLOBAL & BACKGROUND --- */
+        body {
+            margin: 0; padding: 0;
+            font-family: 'Consolas', 'Courier New', monospace;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: #ddd;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url("{{ url_for('static', filename='images/back.jpg') }}") no-repeat center center fixed;
+            background-size: cover;
+            
+            transform: scale(1.1); 
+            z-index: -2;
+        }
+
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6); 
+            z-index: -1;
+        }
+
+        /* --- NAVBAR --- */
+        .navbar {
+            position: fixed; top: 0; left: 0; width: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 0, 170, 0.5);
+            z-index: 1000;
+            display: flex; justify-content: center; gap: 30px;
+        }
+        .navbar a {
+            color: #00ffff; text-decoration: none; font-weight: bold;
+            text-transform: uppercase; font-size: 1.1em; transition: 0.3s;
+        }
+        .navbar a:hover { color: #fff; text-shadow: 0 0 10px #ff00aa; }
+        .navbar .logout { border: 1px solid #ff00aa; padding: 5px 15px; border-radius: 5px; color: #ff00aa; }
+        .navbar .logout:hover { background: #ff00aa; color: white; }
+
+        /* --- LAYOUT WRAPPER --- */
+        .main-container {
+            width: 100%;
+            max-width: 1200px;
+            margin: 100px auto 40px;
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 50px;
+        }
+
+        /* --- SECTION 1: TEAM HERO --- */
+        .about-hero {
+            background: rgba(0, 0, 0, 0.6); 
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 255, 255, 0.3); 
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.1); 
+            border-radius: 15px;
+            padding: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 50px;
+            position: relative;
+        }
+        .about-text-content { flex: 1; max-width: 600px; text-align: left; }
+        .greeting { color: #ff00aa; font-size: 1.2em; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 2px; font-weight: bold; }
+        .main-name { color: #00ffff; font-size: 3.5em; line-height: 1.1; margin: 0 0 20px 0; text-transform: uppercase; text-shadow: 0 0 10px rgba(0, 255, 255, 0.5); }
+        .role { color: #fff; font-size: 1.4em; margin-bottom: 25px; display: flex; align-items: center; gap: 10px; }
+        .role span { color: #ff00aa; }
+        .description { color: #ccc; font-size: 1.1em; line-height: 1.6; margin-bottom: 30px; }
+        .about-call-to-action {
+            background: transparent; color: #00ffff; padding: 12px 30px; border: 2px solid #00ffff;
+            border-radius: 5px; font-size: 1.1em; font-weight: bold; text-decoration: none; text-transform: uppercase; transition: 0.3s;
+        }
+        .about-call-to-action:hover { background: #00ffff; color: #000; box-shadow: 0 0 20px #00ffff; }
+        
+        .about-image-content { width: 500px; display: flex; justify-content: center; }
+        .about-image-content img { width: 100%; height: auto; filter: drop-shadow(0 10px 20px rgba(0,0,0,0.5)); transition: 0.5s ease; }
+        .about-image-content img:hover { transform: scale(1.02); filter: drop-shadow(0 0 25px rgba(0, 255, 255, 0.6)); }
+
+        /* --- SECTION 2: LIVE STATS (Grid Layout) --- */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr); /* 3 Columns */
+            gap: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 1px solid #333;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .stat-item { border-right: 1px solid #333; }
+        .stat-item:last-child { border-right: none; }
+
+        .stat-item h3 { color: #aaa; margin: 0 0 10px; font-size: 0.9em; letter-spacing: 2px; text-transform: uppercase; }
+        .stat-number { font-size: 2.8em; font-weight: bold; margin-bottom: 5px; }
+
+        /* Stats Colors */
+        #stat-users { color: #ff00aa; text-shadow: 0 0 10px #ff00aa; }
+        #stat-online { color: #00ffff; text-shadow: 0 0 10px #00ffff; }
+        #stat-urls { color: #00ff00; text-shadow: 0 0 10px #00ff00; }
+
+        /* --- SECTION 3: CONTACT & SUPPORT --- */
+        .contact-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .glass-panel {
+            background: rgba(20, 20, 20, 0.7);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 0, 170, 0.3);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .glass-panel h2 { color: #fff; margin-top: 0; }
+        .official-mail { font-size: 1.2em; color: #00ffff; margin-top: 10px; display: block; }
+
+        /* Support Toggle Button */
+        .support-btn {
+            background: #ff00aa; color: white; border: none; padding: 15px 30px;
+            font-size: 1.1em; font-weight: bold; border-radius: 5px; cursor: pointer;
+            margin-top: 20px; text-transform: uppercase; transition: 0.3s;
+            box-shadow: 0 0 15px rgba(255, 0, 170, 0.4);
+        }
+        .support-btn:hover { background: #d4008e; box-shadow: 0 0 25px rgba(255, 0, 170, 0.8); }
+
+        /* Hidden Support Options */
+        .support-options {
+            display: none; /* Hidden by default */
+            margin-top: 25px;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .option-link {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            width: 80px; height: 80px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            color: white; text-decoration: none;
+            transition: 0.3s; border: 1px solid transparent;
+        }
+        .option-link i { font-size: 1.8em; margin-bottom: 5px; }
+        .option-link span { font-size: 0.8em; }
+
+        /* Colors for specific buttons */
+        .opt-wa:hover { background: #25D366; color: white; border-color: #25D366; box-shadow: 0 0 15px #25D366; }
+        .opt-call:hover { background: #3498db; color: white; border-color: #3498db; box-shadow: 0 0 15px #3498db; }
+        .opt-msg:hover { background: #f1c40f; color: black; border-color: #f1c40f; box-shadow: 0 0 15px #f1c40f; }
+        .opt-mail:hover { background: #e74c3c; color: white; border-color: #e74c3c; box-shadow: 0 0 15px #e74c3c; }
+
+        /* --- SECTION 4: PLATFORMS --- */
+        .platforms-section {
+            text-align: center;
+            padding: 40px;
+            border-top: 1px solid #333;
+        }
+        .platforms-section h3 { color: #888; margin-bottom: 25px; text-transform: uppercase; letter-spacing: 2px; }
+        
+        .platform-icons { display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; }
+        .p-icon { 
+            color: #555; font-size: 2.5em; transition: 0.3s; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .p-icon span { font-size: 0.4em; text-transform: uppercase; opacity: 0; transition: 0.3s; }
+        .p-icon:hover { color: #00ffff; transform: translateY(-5px); text-shadow: 0 0 15px #00ffff; }
+        .p-icon:hover span { opacity: 1; color: white; }
+
+        .fa-epic-browser { color: #e74c3c; }
+
+        /* --- FOOTER --- */
+        .footer { 
+            background-color: rgba(0, 0, 0, 0.9); color: #555; text-align: center; 
+            padding: 20px; border-top: 1px solid rgba(255, 0, 170, 0.2);
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .about-hero { flex-direction: column; text-align: center; }
+            .about-text-content { text-align: center; }
+            .about-image-content { width: 100%; max-width: 400px; }
+            .contact-section { grid-template-columns: 1fr; }
+            .stats-bar { grid-template-columns: 1fr; gap: 30px; }
+            .stat-item { border-right: none; border-bottom: 1px solid #333; padding-bottom: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="overlay"></div>
+
+    <nav class="navbar">
+        <a href="/">Home</a>
+        <a href="/dashboard">Scanner</a>
+        <a href="/analytics">Analysis</a>
+        <a href="/deep_analysis">Deep Analysis</a>
+        <a href="/aboutus">About Us</a>
+        <a href="/logout" class="logout">Logout</a>
+    </nav>
+
+    <div class="main-container">
+        
+        <div class="about-hero">
+            <div class="about-text-content">
+                <p class="greeting">HI THERE 👋 WE ARE</p>
+                <h1 class="main-name">The Phishing Guard Team</h1>
+                <p class="role"><span>AI-POWERED DEFENSE</span></p>
+                <p class="description">
+                    We are a dedicated team of cybersecurity enthusiasts committed to creating a safer digital world. Our mission is to protect individuals from sophisticated phishing attacks using cutting-edge artificial intelligence.
+                </p>
+                <a href="/dashboard" class="about-call-to-action">Start Scanning</a>
+            </div>
+            <div class="about-image-content">
+                <img src="{{ url_for('static', filename='images/about.png') }}" alt="Team Logo">
+            </div>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <h3>Registered Users</h3>
+                <div class="stat-number" id="stat-users">0</div>
+                <div style="font-size:0.8em; color:#888;">Global Accounts</div>
+            </div>
+
+            <div class="stat-item">
+                <h3>Users Online Now</h3>
+                <div class="stat-number" id="stat-online">0</div>
+                <div style="font-size:0.8em; color:#888;">Active in last 5 min</div>
+            </div>
+
+            <div class="stat-item">
+                <h3>Total URLs Scanned</h3>
+                <div class="stat-number" id="stat-urls">0</div>
+                <div style="font-size:0.8em; color:#888;">Threats Analyzed</div>
+            </div>
+        </div>
+
+        <div class="contact-section">
+            <div class="glass-panel">
+                <i class="fas fa-envelope-open-text" style="font-size: 3em; color: #00ffff; margin-bottom: 15px;"></i>
+                <h2>Official Inquiries</h2>
+                <p style="color: #ccc;">For partnerships and business queries:</p>
+                <span class="official-mail">xyz@gmail.com</span>
+            </div>
+
+            <div class="glass-panel">
+                <i class="fas fa-headset" style="font-size: 3em; color: #ff00aa; margin-bottom: 15px;"></i>
+                <h2>Customer Support</h2>
+                <p style="color: #ccc;">Need help? Our agents are online.</p>
+                
+                <button class="support-btn" onclick="toggleSupport()">Contact Support</button>
+                
+                <div class="support-options" id="supportMenu">
+                    <a href="tel:+917483835356" class="option-link opt-call">
+                        <i class="fas fa-phone"></i>
+                        <span>Call</span>
+                    </a>
+                    <a href="sms:+917483835356" class="option-link opt-msg">
+                        <i class="fas fa-comment-dots"></i>
+                        <span>Msg</span>
+                    </a>
+                    <a href="https://wa.me/917483835356" target="_blank" class="option-link opt-wa">
+                        <i class="fab fa-whatsapp"></i>
+                        <span>WhatsApp</span>
+                    </a>
+                    <a href="mailto:xyz@gmail.com" class="option-link opt-mail">
+                        <i class="fas fa-envelope"></i>
+                        <span>Mail</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="platforms-section">
+            <h3>Available On & Supported By</h3>
+            <div class="platform-icons">
+                <div class="p-icon">
+                    <i class="fab fa-app-store-ios"></i>
+                    <span>App Store</span>
+                </div>
+                <div class="p-icon">
+                    <i class="fab fa-google-play"></i>
+                    <span>Play Store</span>
+                </div>
+                <div class="p-icon">
+                    <i class="fab fa-chrome"></i>
+                    <span>Chrome</span>
+                </div>
+                <div class="p-icon" style="color:#e67e22;">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Epic Browser</span>
+                </div>
+                <div class="p-icon">
+                    <i class="fab fa-edge"></i>
+                    <span>Edge</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <footer class="footer">&copy; 2025 Phishing Guard Security Protocol</footer>
+
+    <script>
+        // 1. Toggle Support Options
+        function toggleSupport() {
+            const menu = document.getElementById('supportMenu');
+            const btn = document.querySelector('.support-btn');
+            
+            if (menu.style.display === "flex") {
+                menu.style.display = "none";
+                btn.innerText = "Contact Support";
+            } else {
+                menu.style.display = "flex";
+                btn.innerText = "Close Options";
+            }
+        }
+
+        // 2. Fetch Real Data from MongoDB API
+        async function fetchLiveStats() {
+            try {
+                // Calls the Flask API created in app.py
+                const response = await fetch('/api/get_stats');
+                
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+
+                const data = await response.json();
+
+                // Update the HTML elements with formatting
+                document.getElementById('stat-users').innerText = data.total_users.toLocaleString();
+                document.getElementById('stat-online').innerText = data.online_users.toLocaleString();
+                document.getElementById('stat-urls').innerText = data.total_scanned.toLocaleString();
+
+            } catch (error) {
+                console.error('Error fetching stats:', error);
+            }
+        }
+
+        // 3. Auto-Refresh Stats every 2 seconds
+        setInterval(fetchLiveStats, 2000);
+
+        // 4. Initial fetch on load
+        fetchLiveStats();
+    </script>
+
+</body>
+</html>
